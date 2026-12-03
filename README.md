@@ -62,6 +62,23 @@ use AlwaysOpen\Price2SpyApi\Price2SpyApiClient;
 $client = new Price2SpyApiClient(apiKey: 'another-key', timeout: 60);
 ```
 
+## Client contract
+
+`Price2SpyApiClient` implements `AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient`, an
+interface that declares the seven methods below. To keep your code independent of the client
+class, type against the interface:
+
+```php
+use AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient;
+
+function catalogueSize(Price2SpyClient $client): int
+{
+    return $client->getProducts()->total;
+}
+```
+
+The interface's `getUrls()` takes a Price2Spy product ID only: `getUrls(int $id)`.
+
 ## Methods
 
 | Method | Endpoint | Returns |
@@ -77,7 +94,7 @@ $client = new Price2SpyApiClient(apiKey: 'another-key', timeout: 60);
 ### getProducts()
 
 ```php
-getProducts(bool $active = true, ?int $p2sProductId = null): GetProductsResponse
+getProducts(bool $active = true, ?int $p2sProductId = null, int $page = 1, int $pageSize = 100): GetProductsResponse
 ```
 
 Returns your product catalogue: each product's settings, without its competitor URLs.
@@ -85,6 +102,11 @@ Returns your product catalogue: each product's settings, without its competitor 
 - `$active`: sent as Price2Spy's `active` filter. The default, `true`, returns active
   products.
 - `$p2sProductId`: when set, returns only the product with this Price2Spy product ID.
+- `$page` and `$pageSize`: part of the client contract. This API does not page, so the client
+  sends neither and returns every matching product as one page.
+
+The response's `total` is the number of products in the whole result, which here equals the
+number of `products`.
 
 ```php
 // Every active product.
@@ -170,7 +192,7 @@ $productId = Price2SpyApiFacade::insertProduct(new InsertProductRequest(
 ### getUrls()
 
 ```php
-getUrls(string $id, string $idMode = 'ID', string $searchMode = 'EQUAL'): GetUrlsResponse
+getUrls(int|string $id, string $idMode = 'ID', string $searchMode = 'EQUAL'): GetUrlsResponse
 ```
 
 Returns competitor URLs with their check health: whether each is active, how many checks in a
