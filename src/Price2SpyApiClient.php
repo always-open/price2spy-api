@@ -113,16 +113,8 @@ class Price2SpyApiClient implements Price2SpyClient
         ]);
     }
 
-    /**
-     * Every product matching the filters, as one page: this API does not page, so $page
-     * and $pageSize are not sent and the response's total is the number of products.
-     */
-    public function getProducts(
-        bool $active = true,
-        ?int $p2sProductId = null,
-        int $page = 1,
-        int $pageSize = 100,
-    ): GetProductsResponse {
+    public function getProducts(bool $active = true, ?int $p2sProductId = null): GetProductsResponse
+    {
         try {
             $payload = ['active' => $active];
 

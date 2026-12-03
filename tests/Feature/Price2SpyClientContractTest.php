@@ -3,7 +3,6 @@
 namespace AlwaysOpen\Price2SpyApi\Tests\Feature;
 
 use AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient;
-use AlwaysOpen\Price2SpyApi\DTOs\GetProductsResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\InsertProductRequest;
 use AlwaysOpen\Price2SpyApi\DTOs\InsertUrlRequest;
 use AlwaysOpen\Price2SpyApi\DTOs\UpdateProductRequest;
@@ -12,7 +11,6 @@ use AlwaysOpen\Price2SpyApi\Price2SpyApiClient;
 use AlwaysOpen\Price2SpyApi\Tests\BaseTest;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionParameter;
@@ -50,40 +48,22 @@ class Price2SpyClientContractTest extends BaseTest
         );
     }
 
-    public function test_the_contract_products_read_takes_a_page_number_and_a_page_size()
+    public function test_the_contract_products_read_takes_the_filters_and_no_paging()
     {
         $this->assertSame(
-            ['active' => 'bool', 'p2sProductId' => '?int', 'page' => 'int', 'pageSize' => 'int'],
+            ['active' => 'bool', 'p2sProductId' => '?int'],
             $this->parameterTypes(Price2SpyClient::class, 'getProducts'),
         );
     }
 
-    #[DataProvider('pageRequests')]
-    public function test_the_legacy_products_read_answers_any_page_with_the_whole_result(int $page, int $pageSize)
+    public function test_the_products_read_returns_the_whole_result_through_the_contract()
     {
         Http::fake([
             self::BASE.'get-products' => Http::response($this->getFixtureJsonContent('get_products.json'), 200),
         ]);
 
-        $response = $this->contract()->getProducts(page: $page, pageSize: $pageSize);
-
-        $this->assertCount(2, $response->products);
-        $this->assertSame(2, $response->total);
+        $this->assertCount(2, $this->contract()->getProducts()->products);
         $this->assertSentBody('get-products', '{"active":true}');
-    }
-
-    public static function pageRequests(): array
-    {
-        return [
-            'first page' => [1, 1],
-            'later page' => [3, 1],
-        ];
-    }
-
-    public function test_a_products_response_built_without_a_total_counts_its_products()
-    {
-        $this->assertSame(2, (new GetProductsResponse([[], []]))->total);
-        $this->assertSame(0, (new GetProductsResponse(null))->total);
     }
 
     public function test_get_current_pricing_data_sends_the_legacy_payload_through_the_contract()

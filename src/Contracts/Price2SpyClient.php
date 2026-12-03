@@ -24,7 +24,7 @@ use RuntimeException;
 interface Price2SpyClient
 {
     /**
-     * The products with their URLs and each URL's latest measurements.
+     * Every product matching the filters, with its URLs and each URL's latest measurements.
      *
      * @throws RuntimeException
      * @throws MalformedResponseException
@@ -32,20 +32,13 @@ interface Price2SpyClient
     public function getCurrentPricingData(bool $active = true, ?int $p2sProductId = null): CurrentPricingDataResponse;
 
     /**
-     * One page of the products, with the total of the whole result. A client whose API
-     * does not page answers every page with the whole result.
-     *
-     * @param  int  $page  the page number, from 1
+     * Every product matching the filters. A client whose API pages reads every page before
+     * it returns, so the result is always the whole one.
      *
      * @throws RuntimeException
      * @throws MalformedResponseException
      */
-    public function getProducts(
-        bool $active = true,
-        ?int $p2sProductId = null,
-        int $page = 1,
-        int $pageSize = 100,
-    ): GetProductsResponse;
+    public function getProducts(bool $active = true, ?int $p2sProductId = null): GetProductsResponse;
 
     /**
      * The URLs of the product with Price2Spy product id $id, each with its check health

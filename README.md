@@ -73,11 +73,13 @@ use AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient;
 
 function catalogueSize(Price2SpyClient $client): int
 {
-    return $client->getProducts()->total;
+    return count($client->getProducts()->products);
 }
 ```
 
-The interface's `getUrls()` takes a Price2Spy product ID only: `getUrls(int $id)`.
+Every read returns the whole result: `getProducts()` through the interface returns every
+matching product, whichever client answers. The interface's `getUrls()` takes a Price2Spy
+product ID only: `getUrls(int $id)`.
 
 ## Methods
 
@@ -94,7 +96,7 @@ The interface's `getUrls()` takes a Price2Spy product ID only: `getUrls(int $id)
 ### getProducts()
 
 ```php
-getProducts(bool $active = true, ?int $p2sProductId = null, int $page = 1, int $pageSize = 100): GetProductsResponse
+getProducts(bool $active = true, ?int $p2sProductId = null): GetProductsResponse
 ```
 
 Returns your product catalogue: each product's settings, without its competitor URLs.
@@ -102,11 +104,6 @@ Returns your product catalogue: each product's settings, without its competitor 
 - `$active`: sent as Price2Spy's `active` filter. The default, `true`, returns active
   products.
 - `$p2sProductId`: when set, returns only the product with this Price2Spy product ID.
-- `$page` and `$pageSize`: part of the client contract. This API does not page, so the client
-  sends neither and returns every matching product as one page.
-
-The response's `total` is the number of products in the whole result, which here equals the
-number of `products`.
 
 ```php
 // Every active product.
