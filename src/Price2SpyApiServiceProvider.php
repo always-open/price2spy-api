@@ -2,6 +2,7 @@
 
 namespace AlwaysOpen\Price2SpyApi;
 
+use AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient;
 use Illuminate\Support\ServiceProvider;
 
 class Price2SpyApiServiceProvider extends ServiceProvider
@@ -17,6 +18,8 @@ class Price2SpyApiServiceProvider extends ServiceProvider
                 config('price2spy-api.timeout'),
             );
         });
+
+        $this->app->alias(Price2SpyApiClient::class, Price2SpyClient::class);
     }
 
     public function boot()

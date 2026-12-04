@@ -65,21 +65,26 @@ $client = new Price2SpyApiClient(apiKey: 'another-key', timeout: 60);
 ## Client contract
 
 `Price2SpyApiClient` implements `AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient`, an
-interface that declares the seven methods below. To keep your code independent of the client
-class, type against the interface:
+interface that declares the seven methods below. The service provider binds the interface to
+the same client instance as `Price2SpyApiClient`, so the container can inject it. To keep your
+code independent of the client class, type against the interface:
 
 ```php
 use AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient;
 
 function catalogueSize(Price2SpyClient $client): int
 {
-    return count($client->getProducts()->products);
+    return count($client->getProducts()->products ?? []);
 }
 ```
 
 Every read returns the whole result: `getProducts()` through the interface returns every
-matching product, whichever client answers. The interface's `getUrls()` takes a Price2Spy
-product ID only: `getUrls(int $id)`.
+matching product, whichever client answers.
+
+The interface's `getUrls()` takes a Price2Spy product ID only: `getUrls(int $id)`. PHP checks
+an argument against the client class, and `Price2SpyApiClient::getUrls()` also accepts a
+string, so a string passed through the interface still reaches the API. When you move a call
+to the interface, cast the ID to `int`.
 
 ## Methods
 

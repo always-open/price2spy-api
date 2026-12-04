@@ -40,6 +40,11 @@ class Price2SpyClientContractTest extends BaseTest
         $this->assertInstanceOf(Price2SpyClient::class, new Price2SpyApiClient);
     }
 
+    public function test_the_container_resolves_the_contract_to_the_bound_client()
+    {
+        $this->assertSame($this->app->make(Price2SpyApiClient::class), $this->app->make(Price2SpyClient::class));
+    }
+
     public function test_the_contract_url_read_takes_a_product_id_and_nothing_else()
     {
         $this->assertSame(
