@@ -2,6 +2,7 @@
 
 namespace AlwaysOpen\Price2SpyApi;
 
+use AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient;
 use AlwaysOpen\Price2SpyApi\DTOs\CurrentPricingDataResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\GetProductsResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\GetUrlsResponse;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Throwable;
 
-class Price2SpyApiClient
+class Price2SpyApiClient implements Price2SpyClient
 {
     protected ?string $baseUrl = null;
 
@@ -206,6 +207,7 @@ class Price2SpyApiClient
      * The URLs matching $id, each with its check health (active, counterFailed, lastError,
      * lastChecked) and latest measurements.
      *
+     * @param  int|string  $id  sent as a string, whichever type it arrives as
      * @param  'ID'|'SKU'|'INTERNAL_ID'|'NAME'|'ANY'  $idMode  which identifier $id is matched against
      * @param  'LIKE'|'EQUAL'  $searchMode
      *
@@ -213,10 +215,10 @@ class Price2SpyApiClient
      *                          transport failure (code 0, the cause chained as previous)
      * @throws MalformedResponseException when a 2xx body is not a urls response
      */
-    public function getUrls(string $id, string $idMode = 'ID', string $searchMode = 'EQUAL'): GetUrlsResponse
+    public function getUrls(int|string $id, string $idMode = 'ID', string $searchMode = 'EQUAL'): GetUrlsResponse
     {
         $response = $this->send('get-urls', [
-            'id' => $id,
+            'id' => (string) $id,
             'idMode' => $idMode,
             'searchMode' => $searchMode,
         ], 3);
