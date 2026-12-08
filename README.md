@@ -315,6 +315,62 @@ because Price2Spy omits fields that have no value.
 
 Dates are the strings Price2Spy returns.
 
+## Connect client
+
+`Price2SpyConnectClient` answers the read methods from the Price2Spy Connect API
+(`https://connect.price2spy.com/api/v1`), which signs each request with HMAC-SHA256 in place of
+the API key. Price2Spy issues one Client ID and one Client Secret per account, so construct one
+client per account:
+
+```php
+use AlwaysOpen\Price2SpyApi\Price2SpyConnectClient;
+
+$client = new Price2SpyConnectClient(
+    clientId: 'your-client-id',
+    clientSecret: 'your-client-secret',
+    timeout: 60,
+);
+
+$products = $client->getProducts()->products;
+```
+
+The client isn't bound in the container and reads no configuration. `baseUrl` defaults to the
+Connect API, and `timeout` defaults to 300 seconds.
+
+| Method | Endpoint | Returns |
+|---|---|---|
+| `getProducts()` | `GET /products`, every page | `GetProductsResponse` |
+| `getProductsPage()` | `GET /products`, one page | `GetProductsPageResponse` |
+| `getCurrentPricingData()` | `GET /pricing-data/current-pricing-data`, every page | `CurrentPricingDataResponse` |
+| `getUrls()` | `GET /urls`, every page | `GetUrlsResponse` |
+
+The methods take the same arguments as the [client contract](#client-contract) declares and
+return the same response objects, with the Connect field names mapped onto the same properties.
+The client doesn't implement `Price2SpyClient`, because it has no `insertProduct()`,
+`updateProduct()`, `insertUrl()`, or `updateUrl()`.
+
+It differs from `Price2SpyApiClient` in these ways:
+
+- **Paging:** Connect pages every list. `getProducts()`, `getCurrentPricingData()`, and
+  `getUrls()` read every page, one request after another with no wait, and return the whole
+  result. When a page can't be read, the read throws and returns nothing. To pace the catalogue
+  read against the rate limit, call `getProductsPage()` once per page; Connect accepts a page
+  size of at most 500.
+- **Dates:** Connect reports dates as UTC instants, such as `2026-12-03T17:24:36Z`. The client
+  returns them as reported.
+- **Missing fields:** Connect leaves a field with no value out of the response, so its property
+  is `null`. A record that was never modified has no `modifiedById`, where `Price2SpyApiClient`
+  returns `0`.
+- **Errors:** a non-2xx response throws a `RuntimeException` whose code is the HTTP status and
+  whose message carries the error's message, its error ID, and its field errors. A list
+  response without an `items` list of objects and an integer `total` throws a
+  `MalformedResponseException`.
+- **Retries:** a request that hits a transport failure is sent again up to 3 times, 2 seconds
+  apart, so it's attempted up to 4 times in total. Each attempt is signed again with the
+  current time. A non-2xx response isn't retried, a `429` included.
+
+The Client Secret and the request signature never appear in an exception message.
+
 ## Errors and retries
 
 Every method throws a `RuntimeException` for these failures:

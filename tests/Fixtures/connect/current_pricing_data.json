@@ -1,0 +1,99 @@
+{
+    "items": [
+        {
+            "productId": 550487637,
+            "productName": "SYSTANE COMPLETE Lubricant Eye Drops 10ml",
+            "checkFrequencyType": "HOURS",
+            "checkFrequencyInterval": 6,
+            "active": true,
+            "showInReports": true,
+            "sku": "100173789",
+            "internalId": "300650481106",
+            "brandName": "Systane",
+            "brandId": 3260052,
+            "minPrice": {
+                "currency": "USD",
+                "amount": 14.79
+            },
+            "maxPrice": {
+                "currency": "USD",
+                "amount": 19.99
+            },
+            "dateLastMeasurement": "2026-04-01T04:42:11Z",
+            "nextCheck": "2026-04-01T10:30:06Z",
+            "dateLastChange": "2026-03-31T16:30:44Z",
+            "targetPrice": 14.95,
+            "dateAdded": "2025-09-21T17:02:09Z",
+            "dateModified": "2026-03-31T20:43:08Z",
+            "addedById": 112637,
+            "modifiedById": 112637,
+            "urls": [
+                {
+                    "urlId": 296750984,
+                    "url": "https://www.target.com/p/systane-complete-eye-drops/-/A-80325878",
+                    "productName": "Systane Complete Eye Drops",
+                    "siteHumanName": "Target",
+                    "siteCountryIsoCode": "US",
+                    "showInReports": true,
+                    "active": true,
+                    "counterFailed": 0,
+                    "lastChecked": "2026-04-01T04:32:16Z",
+                    "currentMeasurement": {
+                        "dateChecked": "2026-03-24T02:46:26Z",
+                        "price": {
+                            "currency": "USD",
+                            "amount": 14.99
+                        },
+                        "available": true,
+                        "isOnPromotion": false
+                    },
+                    "dateAdded": "2026-02-20T21:29:09Z",
+                    "addedById": 112637,
+                    "modifiedById": 112637,
+                    "measure": "PRICE"
+                },
+                {
+                    "urlId": 279278685,
+                    "url": "https://www.kroger.com/p/alcon-systane-complete-optimal-dry-eye-relief-drops/0030065048110",
+                    "productName": "Alcon Systane Complete Optimal Dry Eye Relief Drops",
+                    "siteHumanName": "Kroger",
+                    "siteCountryIsoCode": "US",
+                    "showInReports": true,
+                    "active": true,
+                    "image1Url": "https://www.kroger.com/product/images/large/front/0030065048110",
+                    "counterFailed": 1,
+                    "lastError": "There's been a problem while loading a page.",
+                    "lastChecked": "2026-04-01T04:42:11Z",
+                    "currentMeasurement": {
+                        "dateChecked": "2026-03-31T16:30:44Z",
+                        "price": {
+                            "currency": "USD",
+                            "amount": 16.79
+                        },
+                        "available": true,
+                        "isOnPromotion": false
+                    },
+                    "previousMeasurement": {
+                        "dateChecked": "2026-03-31T04:32:55Z",
+                        "price": {
+                            "currency": "USD",
+                            "amount": 16.49
+                        },
+                        "available": true,
+                        "isOnPromotion": false
+                    },
+                    "dateAdded": "2025-10-24T00:55:26Z",
+                    "dateModified": "2026-02-20T21:29:09Z",
+                    "addedById": 5526,
+                    "modifiedById": 112637,
+                    "measure": "PRICE"
+                }
+            ],
+            "urlCount": 2
+        }
+    ],
+    "page": 1,
+    "size": 50,
+    "total": 1,
+    "totalPages": 1
+}
