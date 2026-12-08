@@ -46,6 +46,7 @@ class ConnectTransportTest extends BaseTest
         $this->assertSame(self::VENDOR_BASE.'/products?page=1&size=20', $this->sent[0]->url());
         $this->assertSame(['HmacSHA256 my-client-id:B/o+cDZ1wt7CE/u/Ub3WJu/UeWn7YRQOgmv9klR1FUI='], $this->sent[0]->header('Authorization'));
         $this->assertSame(['1791878400'], $this->sent[0]->header('X-P2S-Date'));
+        $this->assertFalse($this->sent[0]->hasHeader('Content-Type'));
     }
 
     public function test_a_post_is_signed_with_the_vendors_published_test_value()

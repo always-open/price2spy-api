@@ -137,6 +137,26 @@ class Price2SpyConnectClientTest extends BaseTest
         Http::assertSentCount(2);
     }
 
+    #[DataProvider('walkedReads')]
+    public function test_a_walked_read_throws_with_no_partial_list_when_the_total_changes_between_pages(Closure $read)
+    {
+        Http::fake(['*' => Http::sequence()
+            ->push($this->envelope([['productId' => 1, 'urlId' => 11]], 3))
+            ->push($this->envelope([['productId' => 3, 'urlId' => 13]], 2))]);
+
+        $result = null;
+
+        try {
+            $result = $read($this->client());
+            $this->fail('Expected a RuntimeException.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('changed while it was read', $e->getMessage());
+        }
+
+        $this->assertNull($result);
+        Http::assertSentCount(2);
+    }
+
     public static function walkedReads(): array
     {
         return [

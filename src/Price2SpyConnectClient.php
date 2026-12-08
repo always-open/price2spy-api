@@ -71,7 +71,8 @@ class Price2SpyConnectClient
 
     /**
      * Every product matching the filters, with its URLs and each URL's latest measurements.
-     * Reads every page; a page that cannot be read fails the whole read.
+     * Reads every page; a page that cannot be read fails the whole read, and so does a list
+     * whose total changes while its pages are read.
      *
      * @throws RuntimeException on a non-2xx response (the HTTP status is the code) or a
      *                          transport failure (code 0, the cause chained as previous)
@@ -93,8 +94,9 @@ class Price2SpyConnectClient
 
     /**
      * Every product matching the filters. Reads every page, one request after another
-     * with no wait between them; a page that cannot be read fails the whole read. To pace
-     * the requests, read with getProductsPage().
+     * with no wait between them; a page that cannot be read fails the whole read, and so
+     * does a list whose total changes while its pages are read. To pace the requests, read
+     * with getProductsPage().
      *
      * @throws RuntimeException on a non-2xx response (the HTTP status is the code) or a
      *                          transport failure (code 0, the cause chained as previous)
@@ -143,7 +145,7 @@ class Price2SpyConnectClient
     /**
      * The URLs of the product with Price2Spy product id $id, each with its check health
      * and latest measurements. Reads every page; a page that cannot be read fails the
-     * whole read.
+     * whole read, and so does a list whose total changes while its pages are read.
      *
      * @throws RuntimeException on a non-2xx response (the HTTP status is the code) or a
      *                          transport failure (code 0, the cause chained as previous)
@@ -168,21 +170,35 @@ class Price2SpyConnectClient
 
     /**
      * The items of every page of a list, read from page 1 until the items read number the
-     * latest total or a page comes back empty.
+     * total or a page comes back empty.
+     *
+     * Connect pages by offset, so a record added or removed while the pages are read shifts
+     * the later pages: a record would be skipped or read twice. A total that differs from
+     * the first page's shows the list moved, and the read fails rather than return a list
+     * with a record missing.
      *
      * @param  array<string, bool|int>  $filters
      * @return list<array<string, mixed>>
      *
-     * @throws RuntimeException
+     * @throws RuntimeException on a failed page, or when the total changes between pages
      * @throws MalformedResponseException
      */
     private function everyPage(string $path, array $filters, int $pageSize, string $kind): array
     {
         $all = [];
         $page = 1;
+        $firstTotal = null;
 
         do {
             [$items, $total] = $this->page($path, $filters, $page++, $pageSize, $kind);
+            $firstTotal ??= $total;
+
+            if ($total !== $firstTotal) {
+                throw new RuntimeException(
+                    "The Price2Spy Connect {$kind} list changed while it was read: its total went from {$firstTotal} to {$total}. Read it again."
+                );
+            }
+
             $all = [...$all, ...$items];
         } while ($items !== [] && count($all) < $total);
 
