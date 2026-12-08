@@ -65,7 +65,7 @@ $client = new Price2SpyApiClient(apiKey: 'another-key', timeout: 60);
 ## Client contract
 
 `Price2SpyApiClient` implements `AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient`, an
-interface that declares the seven methods below. The service provider binds the interface to
+interface that declares the methods below. The service provider binds the interface to
 the same client instance as `Price2SpyApiClient`, so the container can inject it. To keep your
 code independent of the client class, type against the interface:
 
@@ -78,8 +78,9 @@ function catalogueSize(Price2SpyClient $client): int
 }
 ```
 
-Every read returns the whole result: `getProducts()` through the interface returns every
-matching product, whichever client answers.
+`getProducts()`, `getCurrentPricingData()`, and `getUrls()` return the whole result, whichever
+client answers. To read the catalogue one request at a time, for example to pace each request
+against a rate limit, use [`getProductsPage()`](#getproductspage).
 
 The interface's `getUrls()` takes a Price2Spy product ID only: `getUrls(int $id)`. PHP checks
 an argument against the client class, and `Price2SpyApiClient::getUrls()` also accepts a
@@ -91,6 +92,7 @@ to the interface, cast the ID to `int`.
 | Method | Endpoint | Returns |
 |---|---|---|
 | [`getProducts()`](#getproducts) | `POST /get-products` | `GetProductsResponse` |
+| [`getProductsPage()`](#getproductspage) | `POST /get-products` | `GetProductsPageResponse` |
 | [`getCurrentPricingData()`](#getcurrentpricingdata) | `POST /get-current-pricing-data` | `CurrentPricingDataResponse` |
 | [`updateProduct()`](#updateproduct) | `POST /update-product` | nothing |
 | [`insertProduct()`](#insertproduct) | `POST /insert-product` | the new product ID (`int`) |
@@ -119,6 +121,40 @@ $product = Price2SpyApiFacade::getProducts(p2sProductId: 550487637)->products[0]
 ```
 
 `products` is a list of `Product` objects, and it's empty when nothing matches.
+
+### getProductsPage()
+
+```php
+getProductsPage(bool $active, ?int $p2sProductId, int $page, int $pageSize): GetProductsPageResponse
+```
+
+Returns one page of your product catalogue and the `total` number of products in the whole
+result. Each call makes one request. Every argument is required, so you can't read a single
+page by accident where you meant the whole catalogue.
+
+- `$active` and `$p2sProductId`: the same filters as `getProducts()`.
+- `$page`: the page number, from 1.
+- `$pageSize`: the most products to ask for, at least 1.
+
+This API does not page. `Price2SpyApiClient` answers page 1 with every matching product, which
+can be more than `$pageSize`, and every later page with an empty list. Each response's `total`
+is the count of the whole result when that request ran, so it can differ between requests.
+
+Write the loop so it works with a client that pages too: read from page 1, and stop when the
+products read number the `total` or a page comes back empty. With `Price2SpyApiClient`, that
+loop makes one request.
+
+```php
+$products = [];
+$page = 1;
+
+do {
+    $response = $client->getProductsPage(active: true, p2sProductId: null, page: $page++, pageSize: 500);
+    $products = [...$products, ...$response->products];
+} while ($response->products !== [] && count($products) < $response->total);
+```
+
+A `$page` or `$pageSize` below 1 throws an `InvalidArgumentException` before any request.
 
 ### getCurrentPricingData()
 

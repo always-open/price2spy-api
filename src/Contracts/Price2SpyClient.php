@@ -3,6 +3,7 @@
 namespace AlwaysOpen\Price2SpyApi\Contracts;
 
 use AlwaysOpen\Price2SpyApi\DTOs\CurrentPricingDataResponse;
+use AlwaysOpen\Price2SpyApi\DTOs\GetProductsPageResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\GetProductsResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\GetUrlsResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\InsertProductRequest;
@@ -11,11 +12,13 @@ use AlwaysOpen\Price2SpyApi\DTOs\UpdateProductRequest;
 use AlwaysOpen\Price2SpyApi\DTOs\UpdateUrlRequest;
 use AlwaysOpen\Price2SpyApi\Exceptions\CreatedIdUnknownException;
 use AlwaysOpen\Price2SpyApi\Exceptions\MalformedResponseException;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
- * The calls every Price2Spy client answers. Type against this contract to stay independent
- * of which Price2Spy API a client talks to.
+ * The calls every Price2Spy client answers: the seven Price2Spy calls, and a paged form of
+ * the products read. Type against this contract to stay independent of which Price2Spy API
+ * a client talks to.
  *
  * Every call throws a RuntimeException on a non-2xx response or a transport failure, and
  * every read throws a MalformedResponseException when a 2xx body is not the response it
@@ -39,6 +42,25 @@ interface Price2SpyClient
      * @throws MalformedResponseException
      */
     public function getProducts(bool $active = true, ?int $p2sProductId = null): GetProductsResponse;
+
+    /**
+     * One page of the products matching the filters, with the total of the whole result.
+     * Each call makes one request, so a caller that paces its requests can pace each page.
+     *
+     * The total is the count of the whole result when this request ran, so it can differ
+     * between requests. Read pages from 1, and stop when the products read number at least
+     * the latest total or a page comes back empty. A loop that stops on the total alone may
+     * never end. A client whose API does not page answers page 1 with the whole result,
+     * which can hold more than $pageSize products, and every later page with none.
+     *
+     * @param  int  $page  the page number, from 1
+     * @param  int  $pageSize  the most products to ask for, at least 1
+     *
+     * @throws InvalidArgumentException when $page or $pageSize is below 1
+     * @throws RuntimeException
+     * @throws MalformedResponseException
+     */
+    public function getProductsPage(bool $active, ?int $p2sProductId, int $page, int $pageSize): GetProductsPageResponse;
 
     /**
      * The URLs of the product with Price2Spy product id $id, each with its check health

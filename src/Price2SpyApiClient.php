@@ -4,6 +4,7 @@ namespace AlwaysOpen\Price2SpyApi;
 
 use AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient;
 use AlwaysOpen\Price2SpyApi\DTOs\CurrentPricingDataResponse;
+use AlwaysOpen\Price2SpyApi\DTOs\GetProductsPageResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\GetProductsResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\GetUrlsResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\InsertProductRequest;
@@ -16,6 +17,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
@@ -143,6 +145,25 @@ class Price2SpyApiClient implements Price2SpyClient
         return GetProductsResponse::from([
             'products' => $products,
         ]);
+    }
+
+    /**
+     * This API does not page: page 1 is every product matching the filters, however many
+     * $pageSize asks for, and every later page is empty. Each call makes one request, a
+     * later page included, so that its total is the whole result's.
+     */
+    public function getProductsPage(bool $active, ?int $p2sProductId, int $page, int $pageSize): GetProductsPageResponse
+    {
+        if ($page < 1 || $pageSize < 1) {
+            throw new InvalidArgumentException("The page number and page size start at 1; got page {$page} and page size {$pageSize}.");
+        }
+
+        $products = $this->getProducts($active, $p2sProductId)->products ?? [];
+
+        return new GetProductsPageResponse(
+            products: $page === 1 ? $products : [],
+            total: count($products),
+        );
     }
 
     /**
