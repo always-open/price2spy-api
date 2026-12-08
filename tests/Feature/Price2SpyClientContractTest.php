@@ -104,7 +104,7 @@ class Price2SpyClientContractTest extends BaseTest
         $this->assertSentBody('get-products', '{"active":false,"productId":550487637}');
     }
 
-    public function test_paging_until_an_empty_page_reads_each_product_once()
+    public function test_paging_until_the_total_is_read_reads_each_product_once_in_one_request()
     {
         Http::fake([
             self::BASE.'get-products' => Http::response($this->getFixtureJsonContent('get_products.json'), 200),
@@ -114,13 +114,13 @@ class Price2SpyClientContractTest extends BaseTest
         $page = 1;
 
         do {
-            $products = $this->contract()->getProductsPage(true, null, $page++, 1)->products;
-            $ids = [...$ids, ...array_map(fn ($product) => $product->productId, $products)];
-        } while ($products !== [] && $page <= 10);
+            $response = $this->contract()->getProductsPage(true, null, $page++, 1);
+            $ids = [...$ids, ...array_map(fn ($product) => $product->productId, $response->products)];
+        } while ($response->products !== [] && count($ids) < $response->total);
 
         $this->assertCount(2, $ids);
         $this->assertSame($ids, array_unique($ids));
-        Http::assertSentCount(2);
+        Http::assertSentCount(1);
     }
 
     #[DataProvider('pagesBeforeTheFirst')]

@@ -9,7 +9,7 @@ class GetProductsPageResponse extends Data
 {
     /**
      * @param  array<int, Product>  $products  the products of this page
-     * @param  int  $total  the number of products in the whole result, across every page
+     * @param  int  $total  the number of products in the whole result, across every page, when this request ran
      */
     public function __construct(
         #[DataCollectionOf(Product::class)]

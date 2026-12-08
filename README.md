@@ -137,9 +137,12 @@ page by accident where you meant the whole catalogue.
 - `$pageSize`: the most products to ask for, at least 1.
 
 This API does not page. `Price2SpyApiClient` answers page 1 with every matching product, which
-can be more than `$pageSize`, and every later page with an empty list. A later page still
-makes one request, so that its `total` is correct. Write the loop so it works with a client
-that pages too: read from page 1 until a page comes back empty.
+can be more than `$pageSize`, and every later page with an empty list. Each response's `total`
+is the count of the whole result when that request ran, so it can differ between requests.
+
+Write the loop so it works with a client that pages too: read from page 1, and stop when the
+products read number the `total` or a page comes back empty. With `Price2SpyApiClient`, that
+loop makes one request.
 
 ```php
 $products = [];
@@ -148,7 +151,7 @@ $page = 1;
 do {
     $response = $client->getProductsPage(active: true, p2sProductId: null, page: $page++, pageSize: 500);
     $products = [...$products, ...$response->products];
-} while ($response->products !== []);
+} while ($response->products !== [] && count($products) < $response->total);
 ```
 
 A `$page` or `$pageSize` below 1 throws an `InvalidArgumentException` before any request.
