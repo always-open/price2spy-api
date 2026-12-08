@@ -47,9 +47,10 @@ interface Price2SpyClient
      * One page of the products matching the filters, with the total of the whole result.
      * Each call makes one request, so a caller that paces its requests can pace each page.
      *
-     * Read pages from 1 until one comes back empty, or until the products read number the
-     * total. A client whose API does not page answers page 1 with the whole result, which
-     * can hold more than $pageSize products, and every later page with none.
+     * Read pages from 1 until one comes back empty. The total can change between requests,
+     * so compare it with the products read after the loop, not as the loop's exit. A client
+     * whose API does not page answers page 1 with the whole result, which can hold more
+     * than $pageSize products, and every later page with none.
      *
      * @param  int  $page  the page number, from 1
      * @param  int  $pageSize  the most products to ask for, at least 1
