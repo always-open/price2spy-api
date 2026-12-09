@@ -353,9 +353,11 @@ It differs from `Price2SpyApiClient` in these ways:
 
 - **Paging:** Connect pages every list. `getProducts()`, `getCurrentPricingData()`, and
   `getUrls()` read every page, one request after another with no wait, and return the whole
-  result. When a page can't be read, the read throws and returns nothing. To pace the catalogue
-  read against the rate limit, call `getProductsPage()` once per page; Connect accepts a page
-  size of at most 500.
+  result. When a page can't be read, the read throws and returns nothing. Connect pages by
+  offset, so a product added or removed during a read shifts the later pages. When the total
+  changes between pages, the read throws a `RuntimeException` and returns nothing; read again.
+  To pace the catalogue read against the rate limit, call `getProductsPage()` once per page;
+  Connect accepts a page size of at most 500.
 - **Dates:** Connect reports dates as UTC instants, such as `2026-12-03T17:24:36Z`. The client
   returns them as reported.
 - **Missing fields:** Connect leaves a field with no value out of the response, so its property
