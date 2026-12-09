@@ -317,7 +317,7 @@ Dates are the strings Price2Spy returns.
 
 ## Connect client
 
-`Price2SpyConnectClient` answers the read methods from the Price2Spy Connect API
+`Price2SpyConnectClient` implements the [client contract](#client-contract) against the Price2Spy Connect API
 (`https://connect.price2spy.com/api/v1`), which signs each request with HMAC-SHA256 in place of
 the API key. Price2Spy issues one Client ID and one Client Secret per account, so construct one
 client per account:
@@ -343,11 +343,14 @@ Connect API, and `timeout` defaults to 300 seconds.
 | `getProductsPage()` | `GET /products`, one page | `GetProductsPageResponse` |
 | `getCurrentPricingData()` | `GET /pricing-data/current-pricing-data`, every page | `CurrentPricingDataResponse` |
 | `getUrls()` | `GET /urls`, every page | `GetUrlsResponse` |
+| `insertProduct()` | `POST /products` | The new product ID |
+| `updateProduct()` | `PATCH /products` | Nothing |
+| `insertUrl()` | `POST /urls` | The new URL ID |
+| `updateUrl()` | `PATCH /urls` | Nothing |
 
-The methods take the same arguments as the [client contract](#client-contract) declares and
-return the same response objects, with the Connect field names mapped onto the same properties.
-The client doesn't implement `Price2SpyClient`, because it has no `insertProduct()`,
-`updateProduct()`, `insertUrl()`, or `updateUrl()`.
+The methods take the same arguments as the client contract declares. The reads return the same
+response objects, with the Connect field names mapped onto the same properties. The writes send
+only the non-null fields of the request, so a field is never sent as `null`.
 
 It differs from `Price2SpyApiClient` in these ways:
 
@@ -365,9 +368,15 @@ It differs from `Price2SpyApiClient` in these ways:
   whose message carries the error's message, its error ID, and its field errors. A list
   response without an `items` list of objects and an integer `total` throws a
   `MalformedResponseException`.
-- **Retries:** a request that hits a transport failure is sent again up to 3 times, 2 seconds
-  apart, so it's attempted up to 4 times in total. Each attempt is signed again with the
-  current time. A non-2xx response isn't retried, a `429` included.
+- **Created IDs:** Connect answers a create with the created record. `insertProduct()` returns
+  its `productId`, and `insertUrl()` returns its `urlId`. A 2xx response without a positive ID
+  throws a `CreatedIdUnknownException`: the item was created, so don't create it again.
+- **Updates that set nothing:** Connect answers `400` to an update that carries only the ID. Set
+  at least one field.
+- **Retries:** a read or an update that hits a transport failure is sent again up to 3 times,
+  2 seconds apart, so it's attempted up to 4 times in total. Each attempt is signed again with
+  the current time. A create is sent once, because a repeated create could add a duplicate. A
+  non-2xx response isn't retried, a `429` included.
 
 The Client Secret and the request signature never appear in an exception message.
 

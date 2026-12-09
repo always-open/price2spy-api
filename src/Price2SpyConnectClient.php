@@ -3,10 +3,16 @@
 namespace AlwaysOpen\Price2SpyApi;
 
 use AlwaysOpen\Price2SpyApi\Connect\ConnectTransport;
+use AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient;
 use AlwaysOpen\Price2SpyApi\DTOs\CurrentPricingDataResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\GetProductsPageResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\GetProductsResponse;
 use AlwaysOpen\Price2SpyApi\DTOs\GetUrlsResponse;
+use AlwaysOpen\Price2SpyApi\DTOs\InsertProductRequest;
+use AlwaysOpen\Price2SpyApi\DTOs\InsertUrlRequest;
+use AlwaysOpen\Price2SpyApi\DTOs\UpdateProductRequest;
+use AlwaysOpen\Price2SpyApi\DTOs\UpdateUrlRequest;
+use AlwaysOpen\Price2SpyApi\Exceptions\CreatedIdUnknownException;
 use AlwaysOpen\Price2SpyApi\Exceptions\MalformedResponseException;
 use Illuminate\Http\Client\Response;
 use InvalidArgumentException;
@@ -14,17 +20,18 @@ use RuntimeException;
 use SensitiveParameter;
 
 /**
- * The reads of the Price2Spy client contract, answered by the Price2Spy Connect API
+ * The Price2Spy client contract, answered by the Price2Spy Connect API
  * (https://connect.price2spy.com/api/v1) with HMAC-signed requests.
  *
- * It returns the same DTO types as Price2SpyApiClient, with the Connect field names mapped
- * onto the DTO property names. Timestamps keep the form Connect reports them in: UTC
- * instants such as 2026-12-03T17:24:36Z.
+ * The reads return the same DTO types as Price2SpyApiClient, with the Connect field names
+ * mapped onto the DTO property names. Timestamps keep the form Connect reports them in: UTC
+ * instants such as 2026-12-03T17:24:36Z. The writes take the same request DTOs and send
+ * only their non-null fields.
  *
  * Price2Spy issues one Client ID and Client Secret per account, so construct one client
  * per account.
  */
-class Price2SpyConnectClient
+class Price2SpyConnectClient implements Price2SpyClient
 {
     public const DEFAULT_BASE_URL = 'https://connect.price2spy.com/api/v1';
 
@@ -156,6 +163,90 @@ class Price2SpyConnectClient
         return GetUrlsResponse::from([
             'urls' => $this->everyPage('urls', ['productId' => $id], self::LIST_PAGE_SIZE, 'urls'),
         ]);
+    }
+
+    /**
+     * Create a product and return its new Price2Spy product id. Only the request's
+     * non-null fields are sent. Never retried: a create is not idempotent, so replaying
+     * it after a lost response could create a duplicate.
+     *
+     * A transport failure (code 0) leaves the outcome unknown: the product may have been
+     * created, so look it up with getProducts() before creating it again.
+     *
+     * @throws RuntimeException on a non-2xx response (the HTTP status is the code) or a
+     *                          transport failure (code 0, the cause chained as previous)
+     * @throws CreatedIdUnknownException when a 2xx body carries no positive `productId`;
+     *                                   the product was created, so do not retry
+     */
+    public function insertProduct(InsertProductRequest $request): int
+    {
+        return $this->newId($this->transport->send('POST', 'products', $request->toArray(), retry: false), 'productId', 'product');
+    }
+
+    /**
+     * Update one product's settings. Only the request's non-null fields are sent; Price2Spy
+     * leaves the rest unchanged, and rejects a request that sets nothing beside the product
+     * id with a 400. Nothing is read from the 2xx body.
+     *
+     * A transport failure is retried, since sending the same values again changes nothing
+     * more. One that outlasts the retries (code 0) leaves the outcome unknown, so re-read
+     * the product with getProducts() before treating the update as not applied.
+     *
+     * @throws RuntimeException on a non-2xx response (the HTTP status is the code) or a
+     *                          transport failure (code 0, the cause chained as previous)
+     */
+    public function updateProduct(UpdateProductRequest $request): void
+    {
+        $this->transport->send('PATCH', 'products', $request->toArray(), retry: true);
+    }
+
+    /**
+     * Add a URL to a product and return its new Price2Spy URL id. Only the request's
+     * non-null fields are sent. Never retried, for the same reason as insertProduct(); after
+     * a transport failure (code 0), look the URL up with getUrls() before adding it again.
+     *
+     * @throws RuntimeException on a non-2xx response (the HTTP status is the code) or a
+     *                          transport failure (code 0, the cause chained as previous)
+     * @throws CreatedIdUnknownException when a 2xx body carries no positive `urlId`; the
+     *                                   URL was created, so do not retry
+     */
+    public function insertUrl(InsertUrlRequest $request): int
+    {
+        return $this->newId($this->transport->send('POST', 'urls', $request->toArray(), retry: false), 'urlId', 'url');
+    }
+
+    /**
+     * Update one URL's settings. Only the request's non-null fields are sent; Price2Spy
+     * leaves the rest unchanged, and rejects a request that sets nothing beside the URL id
+     * with a 400. Nothing is read from the 2xx body. Retried on a transport failure, as
+     * updateProduct() is.
+     *
+     * @throws RuntimeException on a non-2xx response (the HTTP status is the code) or a
+     *                          transport failure (code 0, the cause chained as previous)
+     */
+    public function updateUrl(UpdateUrlRequest $request): void
+    {
+        $this->transport->send('PATCH', 'urls', $request->toArray(), retry: true);
+    }
+
+    /**
+     * The id of the record a create answered with: a positive integer under $key.
+     *
+     * @throws CreatedIdUnknownException
+     */
+    private function newId(Response $response, string $key, string $kind): int
+    {
+        $record = $response->json();
+        $id = is_array($record) ? ($record[$key] ?? null) : null;
+
+        if (is_int($id) && $id > 0) {
+            return $id;
+        }
+
+        throw new CreatedIdUnknownException(
+            "Price2Spy Connect did not return a new id for the created {$kind}; the {$kind} was created, so do not retry: ".mb_strimwidth($response->body(), 0, 500, '...'),
+            $response->status(),
+        );
     }
 
     /**
