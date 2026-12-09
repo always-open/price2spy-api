@@ -381,9 +381,14 @@ It differs from `Price2SpyApiClient` in these ways:
   required on `PATCH /products`, and `url` as required on `PATCH /urls`, but the Connect API
   doesn't enforce all of that. It answers `200` to a product update that sends the ID and
   `active` without `productName`, and to a URL update that sends the ID and `active` without
-  `url`. A product update without `active` follows the vendor's reference guide and its
-  request examples, which send the ID and one changed field; it isn't confirmed against the
-  Connect API. The client sends the request as given and fills nothing in.
+  `url`. After each of those updates, the product and its URLs read back unchanged. The client
+  sends the request as given and fills nothing in.
+- **`active` on a product update:** `updateProduct()` throws an `InvalidArgumentException` and
+  sends nothing when the request doesn't set `active`. What Connect does with a product update
+  that leaves `active` out isn't established, and reading the missing value as `false` would
+  switch the product off with a `200`. Send the product's current `active` state with the
+  fields you change. `updateUrl()` has no such rule: the OpenAPI document doesn't mark `active`
+  as required on `PATCH /urls`.
 - **Retries:** a read or an update that hits a transport failure is sent again up to 3 times,
   2 seconds apart, so it's attempted up to 4 times in total. Each attempt is signed again with
   the current time. With the default 300-second timeout, a request that times out on every

@@ -188,15 +188,27 @@ class Price2SpyConnectClient implements Price2SpyClient
      * leaves the rest unchanged, and rejects a request that sets nothing beside the product
      * id with a 400. Nothing is read from the 2xx body.
      *
+     * The request must set `active`. The vendor's OpenAPI document marks it required on
+     * this endpoint, and what Connect does with an update that leaves it out is not
+     * established: it could read the missing value as false and switch the product off
+     * with a 200. Such a request is rejected here and nothing is sent.
+     *
      * A transport failure is retried, since sending the same values again changes nothing
      * more. One that outlasts the retries (code 0) leaves the outcome unknown, so re-read
      * the product with getProducts() before treating the update as not applied.
      *
+     * @throws InvalidArgumentException when the request does not set `active`
      * @throws RuntimeException on a non-2xx response (the HTTP status is the code) or a
      *                          transport failure (code 0, the cause chained as previous)
      */
     public function updateProduct(UpdateProductRequest $request): void
     {
+        if ($request->active === null) {
+            throw new InvalidArgumentException(
+                "A Price2Spy Connect product update must set active; product {$request->productId} was not updated. Send the product's current active state with the fields to change."
+            );
+        }
+
         $this->transport->send('PATCH', 'products', $request->toArray(), retry: true);
     }
 

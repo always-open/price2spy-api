@@ -17,6 +17,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 
@@ -83,6 +84,28 @@ class Price2SpyConnectClientWritesTest extends BaseTest
         $this->client()->updateProduct(new UpdateProductRequest(productId: 501, active: false, sku: ''));
 
         $this->assertSentOnce('PATCH', self::BASE.'/products', '{"productId":501,"active":false,"sku":""}');
+    }
+
+    public function test_update_product_without_an_active_state_is_rejected_before_any_request()
+    {
+        Http::fake();
+
+        try {
+            $this->client()->updateProduct(new UpdateProductRequest(productId: 501, targetPrice: 10.0));
+            $this->fail('Expected an InvalidArgumentException.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('active', $e->getMessage());
+            Http::assertNothingSent();
+        }
+    }
+
+    public function test_update_url_without_an_active_state_is_sent()
+    {
+        $this->fakeResponses(fn () => Http::response(['urlId' => 9001], 200));
+
+        $this->client()->updateUrl(new UpdateUrlRequest(urlId: 9001, showInReports: false));
+
+        $this->assertSentOnce('PATCH', self::BASE.'/urls', '{"urlId":9001,"showInReports":false}');
     }
 
     public function test_update_url_patches_exactly_the_set_fields()
@@ -270,7 +293,7 @@ class Price2SpyConnectClientWritesTest extends BaseTest
                 'urls',
             ],
             'updateProduct' => [
-                fn (Price2SpyConnectClient $client) => $client->updateProduct(new UpdateProductRequest(productId: 501, productName: 'Théière bleue')),
+                fn (Price2SpyConnectClient $client) => $client->updateProduct(new UpdateProductRequest(productId: 501, productName: 'Théière bleue', active: true)),
                 'PATCH',
                 'products',
             ],
