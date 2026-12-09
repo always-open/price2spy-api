@@ -17,7 +17,6 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
-use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 
@@ -86,17 +85,13 @@ class Price2SpyConnectClientWritesTest extends BaseTest
         $this->assertSentOnce('PATCH', self::BASE.'/products', '{"productId":501,"active":false,"sku":""}');
     }
 
-    public function test_update_product_without_an_active_state_is_rejected_before_any_request()
+    public function test_update_product_without_an_active_state_is_sent()
     {
-        Http::fake();
+        $this->fakeResponses(fn () => Http::response(['productId' => 501, 'active' => true], 200));
 
-        try {
-            $this->client()->updateProduct(new UpdateProductRequest(productId: 501, targetPrice: 10.0));
-            $this->fail('Expected an InvalidArgumentException.');
-        } catch (InvalidArgumentException $e) {
-            $this->assertStringContainsString('active', $e->getMessage());
-            Http::assertNothingSent();
-        }
+        $this->client()->updateProduct(new UpdateProductRequest(productId: 501, sku: 'KET-002'));
+
+        $this->assertSentOnce('PATCH', self::BASE.'/products', '{"productId":501,"sku":"KET-002"}');
     }
 
     public function test_update_url_without_an_active_state_is_sent()
