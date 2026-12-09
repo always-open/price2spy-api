@@ -383,8 +383,9 @@ It differs from `Price2SpyApiClient` in these ways:
   required on `PATCH /products`, and `url` as required on `PATCH /urls`, but the Connect API
   doesn't enforce that. It answers `200` to a product update that sends the ID and one field,
   without `productName` and without `active`, and to a URL update without `url`. A product
-  read after such an update shows the fields left out unchanged: an update without `active`
-  doesn't switch the product off. The client sends the request as given and fills nothing in.
+  read after such an update shows the fields left out unchanged: after an update without
+  `active`, an active product is still active and an inactive product is still inactive. The
+  client sends the request as given and fills nothing in.
 - **Retries:** a read or an update that hits a transport failure is sent again up to 3 times,
   2 seconds apart, so it's attempted up to 4 times in total. Each attempt is signed again with
   the current time. With the default 300-second timeout, a request that times out on every
