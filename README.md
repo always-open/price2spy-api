@@ -66,8 +66,10 @@ $client = new Price2SpyApiClient(apiKey: 'another-key', timeout: 60);
 
 `Price2SpyApiClient` implements `AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient`, an
 interface that declares the methods below. The service provider binds the interface to
-the same client instance as `Price2SpyApiClient`, so the container can inject it. To keep your
-code independent of the client class, type against the interface:
+the same client instance as `Price2SpyApiClient`, so the container can inject it.
+[`Price2SpyConnectClient`](#connect-client) implements the interface too; the container doesn't
+bind it, so construct it yourself. To keep your code independent of the client class, type
+against the interface:
 
 ```php
 use AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient;
@@ -317,11 +319,11 @@ Dates are the strings Price2Spy returns.
 
 ## Connect client
 
-`Price2SpyConnectClient` implements the [client contract](#client-contract) against the Price2Spy Connect API
-(`https://connect.price2spy.com/api/v1`), which signs each request with HMAC-SHA256 in place of
-the API key. The vendor's OpenAPI document is served at
-`https://connect.price2spy.com/api/v1/v3/api-docs`. Price2Spy issues one Client ID and one Client Secret per account, so construct one
-client per account:
+`Price2SpyConnectClient` implements the [client contract](#client-contract) against the
+Price2Spy Connect API (`https://connect.price2spy.com/api/v1`), which signs each request with
+HMAC-SHA256 in place of the API key. The vendor's OpenAPI document is served at
+`https://connect.price2spy.com/api/v1/v3/api-docs`. Price2Spy issues one Client ID and one
+Client Secret per account, so construct one client per account:
 
 ```php
 use AlwaysOpen\Price2SpyApi\Price2SpyConnectClient;
@@ -411,8 +413,9 @@ The shape check covers the list, not each field's type. When a product in a 2xx 
 field of an unexpected type, hydration fails and laravel-data's exception reaches you
 unchanged.
 
-A request that hits a transport failure is attempted up to 3 times in total, 2 seconds apart,
-before the exception is thrown. `insertProduct()` and `insertUrl()` are the exception: they're
+With `Price2SpyApiClient`, a request that hits a transport failure is attempted up to 3 times
+in total, 2 seconds apart, before the exception is thrown; `Price2SpyConnectClient` attempts it
+up to 4 times, as [Connect client](#connect-client) describes. `insertProduct()` and `insertUrl()` are the exception: they're
 attempted once, because a create that timed out may have been applied, and repeating it could
 create a duplicate. A non-2xx response isn't retried.
 
