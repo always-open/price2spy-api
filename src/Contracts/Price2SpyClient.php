@@ -83,6 +83,11 @@ interface Price2SpyClient
     /**
      * Update one product's settings. Only the request's non-null fields change.
      *
+     * Set `active` on every request, to the product's current state when it is not the
+     * field being changed: Price2SpyConnectClient rejects a request without it.
+     *
+     * @throws InvalidArgumentException from Price2SpyConnectClient when the request does
+     *                                  not set `active`
      * @throws RuntimeException
      */
     public function updateProduct(UpdateProductRequest $request): void;

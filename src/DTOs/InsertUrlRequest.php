@@ -6,7 +6,8 @@ use AlwaysOpen\Price2SpyApi\DTOs\Concerns\OmitsNullProperties;
 use Spatie\LaravelData\Data;
 
 /**
- * Body of POST /insert-url. Only the non-null properties are sent.
+ * Body of POST /insert-url (Price2SpyApiClient) and POST /urls (Price2SpyConnectClient).
+ * Only the non-null properties are sent.
  */
 class InsertUrlRequest extends Data
 {

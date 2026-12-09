@@ -6,7 +6,8 @@ use AlwaysOpen\Price2SpyApi\DTOs\Concerns\OmitsNullProperties;
 use Spatie\LaravelData\Data;
 
 /**
- * Body of POST /update-url. Only the non-null properties are sent.
+ * Body of POST /update-url (Price2SpyApiClient) and PATCH /urls (Price2SpyConnectClient).
+ * Only the non-null properties are sent.
  */
 class UpdateUrlRequest extends Data
 {

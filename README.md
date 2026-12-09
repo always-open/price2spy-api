@@ -66,8 +66,10 @@ $client = new Price2SpyApiClient(apiKey: 'another-key', timeout: 60);
 
 `Price2SpyApiClient` implements `AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient`, an
 interface that declares the methods below. The service provider binds the interface to
-the same client instance as `Price2SpyApiClient`, so the container can inject it. To keep your
-code independent of the client class, type against the interface:
+the same client instance as `Price2SpyApiClient`, so the container can inject it.
+[`Price2SpyConnectClient`](#connect-client) implements the interface too; the container doesn't
+bind it, so construct it yourself. To keep your code independent of the client class, type
+against the interface:
 
 ```php
 use AlwaysOpen\Price2SpyApi\Contracts\Price2SpyClient;
@@ -317,10 +319,11 @@ Dates are the strings Price2Spy returns.
 
 ## Connect client
 
-`Price2SpyConnectClient` answers the read methods from the Price2Spy Connect API
-(`https://connect.price2spy.com/api/v1`), which signs each request with HMAC-SHA256 in place of
-the API key. Price2Spy issues one Client ID and one Client Secret per account, so construct one
-client per account:
+`Price2SpyConnectClient` implements the [client contract](#client-contract) against the
+Price2Spy Connect API (`https://connect.price2spy.com/api/v1`), which signs each request with
+HMAC-SHA256 in place of the API key. The vendor's OpenAPI document is served at
+`https://connect.price2spy.com/api/v1/v3/api-docs`. Price2Spy issues one Client ID and one
+Client Secret per account, so construct one client per account:
 
 ```php
 use AlwaysOpen\Price2SpyApi\Price2SpyConnectClient;
@@ -343,11 +346,14 @@ Connect API, and `timeout` defaults to 300 seconds.
 | `getProductsPage()` | `GET /products`, one page | `GetProductsPageResponse` |
 | `getCurrentPricingData()` | `GET /pricing-data/current-pricing-data`, every page | `CurrentPricingDataResponse` |
 | `getUrls()` | `GET /urls`, every page | `GetUrlsResponse` |
+| `insertProduct()` | `POST /products` | The new product ID |
+| `updateProduct()` | `PATCH /products` | Nothing |
+| `insertUrl()` | `POST /urls` | The new URL ID |
+| `updateUrl()` | `PATCH /urls` | Nothing |
 
-The methods take the same arguments as the [client contract](#client-contract) declares and
-return the same response objects, with the Connect field names mapped onto the same properties.
-The client doesn't implement `Price2SpyClient`, because it has no `insertProduct()`,
-`updateProduct()`, `insertUrl()`, or `updateUrl()`.
+The methods take the same arguments as the client contract declares. The reads return the same
+response objects, with the Connect field names mapped onto the same properties. The writes send
+only the non-null fields of the request, so a field is never sent as `null`.
 
 It differs from `Price2SpyApiClient` in these ways:
 
@@ -367,9 +373,30 @@ It differs from `Price2SpyApiClient` in these ways:
   whose message carries the error's message, its error ID, and its field errors. A list
   response without an `items` list of objects and an integer `total` throws a
   `MalformedResponseException`.
-- **Retries:** a request that hits a transport failure is sent again up to 3 times, 2 seconds
-  apart, so it's attempted up to 4 times in total. Each attempt is signed again with the
-  current time. A non-2xx response isn't retried, a `429` included.
+- **Created IDs:** Connect answers a create with the created record. `insertProduct()` returns
+  its `productId`, and `insertUrl()` returns its `urlId`. A 2xx response without a positive ID
+  throws a `CreatedIdUnknownException`: the item was created, so don't create it again.
+- **Updates that set nothing:** Connect answers `400` to an update that carries only the ID. Set
+  at least one field.
+- **Partial updates:** an update changes only the fields you set, as it does with
+  `Price2SpyApiClient`. The Connect OpenAPI document marks `productName` and `active` as
+  required on `PATCH /products`, and `url` as required on `PATCH /urls`, but the Connect API
+  doesn't enforce all of that. It answers `200` to a product update that sends the ID and
+  `active` without `productName`, and to a URL update that sends the ID and `active` without
+  `url`. After each of those updates, the product and its URLs read back unchanged. The client
+  sends the request as given and fills nothing in.
+- **`active` on a product update:** `updateProduct()` throws an `InvalidArgumentException` and
+  sends nothing when the request doesn't set `active`. What Connect does with a product update
+  that leaves `active` out isn't established, and reading the missing value as `false` would
+  switch the product off with a `200`. Send the product's current `active` state with the
+  fields you change. `updateUrl()` has no such rule: the OpenAPI document doesn't mark `active`
+  as required on `PATCH /urls`.
+- **Retries:** a read or an update that hits a transport failure is sent again up to 3 times,
+  2 seconds apart, so it's attempted up to 4 times in total. Each attempt is signed again with
+  the current time. With the default 300-second timeout, a request that times out on every
+  attempt takes about 20 minutes to throw; pass a shorter `timeout` to fail sooner. A create is
+  sent once, because a repeated create could add a duplicate. A non-2xx response isn't retried,
+  a `429` included.
 
 The Client Secret and the request signature never appear in an exception message.
 
@@ -396,8 +423,9 @@ The shape check covers the list, not each field's type. When a product in a 2xx 
 field of an unexpected type, hydration fails and laravel-data's exception reaches you
 unchanged.
 
-A request that hits a transport failure is attempted up to 3 times in total, 2 seconds apart,
-before the exception is thrown. `insertProduct()` and `insertUrl()` are the exception: they're
+With `Price2SpyApiClient`, a request that hits a transport failure is attempted up to 3 times
+in total, 2 seconds apart, before the exception is thrown; `Price2SpyConnectClient` attempts it
+up to 4 times, as [Connect client](#connect-client) describes. `insertProduct()` and `insertUrl()` are the exception: they're
 attempted once, because a create that timed out may have been applied, and repeating it could
 create a duplicate. A non-2xx response isn't retried.
 
