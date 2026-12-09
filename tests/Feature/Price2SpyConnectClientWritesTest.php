@@ -94,7 +94,7 @@ class Price2SpyConnectClientWritesTest extends BaseTest
         $this->assertSentOnce('PATCH', self::BASE.'/urls', '{"urlId":9001,"active":true,"counterFailed":0}');
     }
 
-    #[DataProvider('writes')]
+    #[DataProvider('writeCalls')]
     public function test_no_write_sends_a_null_value(Closure $write)
     {
         $this->fakeResponses(fn () => Http::response(['productId' => 501, 'urlId' => 9001], 200));
@@ -218,7 +218,7 @@ class Price2SpyConnectClientWritesTest extends BaseTest
         $this->assertCount(1, $this->sent);
     }
 
-    #[DataProvider('writes')]
+    #[DataProvider('writeCalls')]
     public function test_no_failure_message_of_a_write_holds_the_client_secret_or_a_signature(Closure $write)
     {
         $messages = [];
@@ -285,9 +285,17 @@ class Price2SpyConnectClientWritesTest extends BaseTest
     /**
      * @return array<string, array{0: Closure}>
      */
+    public static function writeCalls(): array
+    {
+        return array_map(fn (array $write) => [$write[0]], self::writes());
+    }
+
+    /**
+     * @return array<string, array{0: Closure}>
+     */
     public static function creates(): array
     {
-        return array_map(fn (array $write) => [$write[0]], array_intersect_key(self::writes(), ['insertProduct' => true, 'insertUrl' => true]));
+        return array_intersect_key(self::writeCalls(), ['insertProduct' => true, 'insertUrl' => true]);
     }
 
     /**
@@ -295,7 +303,7 @@ class Price2SpyConnectClientWritesTest extends BaseTest
      */
     public static function updates(): array
     {
-        return array_map(fn (array $write) => [$write[0]], array_intersect_key(self::writes(), ['updateProduct' => true, 'updateUrl' => true]));
+        return array_intersect_key(self::writeCalls(), ['updateProduct' => true, 'updateUrl' => true]);
     }
 
     /**
