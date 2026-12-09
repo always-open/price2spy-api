@@ -376,11 +376,14 @@ It differs from `Price2SpyApiClient` in these ways:
   throws a `CreatedIdUnknownException`: the item was created, so don't create it again.
 - **Updates that set nothing:** Connect answers `400` to an update that carries only the ID. Set
   at least one field.
-- **Fields an update may need:** the Connect OpenAPI document marks `productName` and `active`
-  as required on `PATCH /products`, and `url` as required on `PATCH /urls`, though the
-  reference guide says to send the ID and the fields to change. To be safe, send the product's
-  current name and active state, or the URL's current address, with every update. The client
-  sends the request as given and doesn't fill these in.
+- **Partial updates:** an update changes only the fields you set, as it does with
+  `Price2SpyApiClient`. The Connect OpenAPI document marks `productName` and `active` as
+  required on `PATCH /products`, and `url` as required on `PATCH /urls`, but the Connect API
+  doesn't enforce all of that. It answers `200` to a product update that sends the ID and
+  `active` without `productName`, and to a URL update that sends the ID and `active` without
+  `url`. A product update without `active` follows the vendor's reference guide and its
+  request examples, which send the ID and one changed field; it isn't confirmed against the
+  Connect API. The client sends the request as given and fills nothing in.
 - **Retries:** a read or an update that hits a transport failure is sent again up to 3 times,
   2 seconds apart, so it's attempted up to 4 times in total. Each attempt is signed again with
   the current time. With the default 300-second timeout, a request that times out on every
