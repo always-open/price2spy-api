@@ -1,0 +1,70 @@
+{
+    "items": [
+        {
+            "productId": 550487637,
+            "productName": "SYSTANE COMPLETE Lubricant Eye Drops 10ml",
+            "checkFrequencyType": "HOURS",
+            "checkFrequencyInterval": 6,
+            "active": true,
+            "showInReports": true,
+            "sku": "100173789",
+            "internalId": "300650481106",
+            "brandName": "Systane",
+            "brandId": 3260052,
+            "minPrice": {
+                "currency": "USD",
+                "amount": 14.79
+            },
+            "maxPrice": {
+                "currency": "USD",
+                "amount": 19.99
+            },
+            "lastChecked": "2026-04-01T04:42:11Z",
+            "nextCheck": "2026-04-01T10:30:06Z",
+            "lastChanged": "2026-03-31T16:30:44Z",
+            "targetPrice": 14.95,
+            "dateAdded": "2025-09-21T17:02:09Z",
+            "dateModified": "2026-03-31T20:43:08Z",
+            "addedById": 112637,
+            "modifiedById": 112637,
+            "customField1": "AISLE-12",
+            "customField2": "Vision Care",
+            "repricingExcluded": false,
+            "urlCount": 2
+        },
+        {
+            "productId": 550487638,
+            "productName": "SYSTANE ULTRA Lubricant Eye Drops 10ml",
+            "checkFrequencyType": "DAYS",
+            "checkFrequencyInterval": 1,
+            "active": true,
+            "showInReports": true,
+            "sku": "100173790",
+            "internalId": "300650481107",
+            "brandName": "Systane",
+            "brandId": 3260052,
+            "minPrice": {
+                "currency": "USD",
+                "amount": 12.49
+            },
+            "maxPrice": {
+                "currency": "USD",
+                "amount": 17.99
+            },
+            "lastChecked": "2026-04-01T05:12:11Z",
+            "nextCheck": "2026-04-02T05:12:11Z",
+            "lastChanged": "2026-03-30T12:10:00Z",
+            "targetPrice": 12.95,
+            "dateAdded": "2025-09-21T17:02:09Z",
+            "dateModified": "2026-03-31T20:43:08Z",
+            "addedById": 112637,
+            "modifiedById": 112637,
+            "repricingExcluded": false,
+            "urlCount": 2
+        }
+    ],
+    "page": 1,
+    "size": 500,
+    "total": 2,
+    "totalPages": 1
+}
