@@ -230,7 +230,10 @@ class Price2SpyConnectClient implements Price2SpyClient
     }
 
     /**
-     * The id of the record a create answered with: a positive integer under $key.
+     * The id of the record a create answered with: a positive integer under $key. The
+     * vendor's OpenAPI document (https://connect.price2spy.com/api/v1/v3/api-docs) declares
+     * that POST /products and POST /urls answer the created object, whose id is under
+     * `productId` or `urlId`, as in the GET /products and GET /urls items.
      *
      * @throws CreatedIdUnknownException
      */
